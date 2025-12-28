@@ -1,33 +1,60 @@
 
-// SPDX-License-Identifier: MIT
-// Compatible with OpenZeppelin Contracts ^5.4.0
-pragma solidity ^0.8.27;
 
-import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
 import {ERC20Pausable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Pausable.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+contract RandomNameToken is ERC20 {
+    string private _nameInternal;
+    string private _symbolInternal;
 
-contract Zalp is ERC20, ERC20Burnable, ERC20Pausable, Ownable {
-    constructor(address initialOwner)
-        ERC20("Zalp", "MTK")
-        Ownable(initialOwner)
-    {}
+    constructor(uint256 initialSupply) ERC20("TRUST", "ZLP") {
+        uint256 rand = uint256(
+            keccak256(
+                abi.encodePacked(
+                    block.prevrandao,
+                    block.timestamp,
+                    msg.sender
+                )
+            )
+        );
 
-    function pause() public onlyOwner {
-        _pause();
+        bytes memory alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+        uint256 nameLen = 5 + (rand % 6);
+        bytes memory nameBytes = new bytes(nameLen);
+
+        for (uint256 i = 0; i < nameLen; i++) {
+            uint256 idx = uint8(
+                uint256(keccak256(abi.encodePacked(rand, i))) % alphabet.length
+            );
+            nameBytes[i] = alphabet[idx];
+        }
+
+        bytes memory symbolBytes = new bytes(3);
+        for (uint256 j = 0; j < 3; j++) {
+            uint256 idx2 = uint8(
+                uint256(keccak256(abi.encodePacked(rand, j + 100))) %
+                    alphabet.length
+            );
+            symbolBytes[j] = alphabet[idx2];
+        }
+
+        _nameInternal = string(nameBytes);
+        _symbolInternal = string(symbolBytes);
+
+        _mint(msg.sender, initialSupply * (10 ** uint256(decimals())));
     }
 
-    function unpause() public onlyOwner {
-        _unpause();
+    function name() public view override returns (string memory) {
+        return _nameInternal;
     }
 
-    // The following functions are overrides required by Solidity.
-
-    function _update(address from, address to, uint256 value)
-        internal
-        override(ERC20, ERC20Pausable)
-    {
-        super._update(from, to, value);
+    function symbol() public view override returns (string memory) {
+        return _symbolInternal;
     }
 }
+
